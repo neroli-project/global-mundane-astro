@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mundane Astrology Analyzer - 社会変動・バイオリズム解析</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Cinzel:wght@600&display=swap');
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #0b0f19;
+            color: #e2e8f0;
+        }
+        .font-astro {
+            font-family: 'Cinzel', serif;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border-color: transparent;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#0b0f19] to-black">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-800 pb-6">
+            <div>
+                <div class="flex items-center gap-2 text-indigo-400 text-sm font-medium tracking-wider uppercase mb-1">
+                    <span>✦ Powered by Astronomy Engine</span>
+                </div>
+                <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">
+                    マンデン占星術・社会変動アナライザー
+                </h1>
+                <p class="text-slate-400 text-sm mt-1">
+                    日本の始原図とトランジット・プログレス・食から、社会のバイオリズムと転換期を解析
+                </p>
+            </div>
+            <div class="glass-panel px-4 py-3 rounded-xl flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                <div>
+                    <label for="base-date-input" class="block text-[11px] text-slate-400 mb-1">シミュレーション基準日 (JST)</label>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="shiftDate(-365)" title="1年前へ" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2 py-1.5 rounded-lg transition-colors">« 1年</button>
+                        <button onclick="shiftDate(-30)" title="1ヶ月前へ" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2 py-1.5 rounded-lg transition-colors">‹ 1月</button>
+                        <input type="date" id="base-date-input" class="bg-slate-900/90 border border-slate-700 text-indigo-300 text-sm font-mono rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-500">
+                        <button onclick="shiftDate(30)" title="1ヶ月後へ" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2 py-1.5 rounded-lg transition-colors">1月 ›</button>
+                        <button onclick="shiftDate(365)" title="1年後へ" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2 py-1.5 rounded-lg transition-colors">1年 »</button>
+                        <button onclick="resetToToday()" class="text-xs bg-indigo-600/80 hover:bg-indigo-500 text-white px-2.5 py-1.5 rounded-lg transition-colors ml-1">
+                            今日
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 歴史イベント・プリセットバー -->
+        <section class="glass-panel rounded-2xl p-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                <span class="text-xs font-semibold text-amber-300/90 flex items-center gap-1.5">
+                    <span>🕰️ 歴史イベント検証プリセット（ワンタップでその時代へ移動）</span>
+                </span>
+                <span class="text-[11px] text-slate-400">※グラフ上に実際の出来事ピン（縦線）が表示されます</span>
+            </div>
+            <div class="flex flex-wrap gap-2" id="preset-buttons-container">
+                <!-- JSでプリセットボタンを自動生成 -->
+            </div>
+        </section>
+
+        <!-- 1. 始原図セレクター (日本の3つの建国図) -->
+        <section class="glass-panel rounded-2xl p-6">
+            <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                1. 基準となる日本の始原図（ネイタル）を選択
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="natal-selector">
+                <button onclick="selectNatal('meiji')" id="btn-meiji" class="natal-btn text-left p-4 rounded-xl border border-slate-700 hover:border-indigo-500 transition-all bg-slate-800/40">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-white">明治憲法発布図</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300">1889/02/11</span>
+                    </div>
+                    <p class="text-xs text-slate-400">近代日本の枠組み・国家体制の基盤</p>
+                </button>
+
+                <button onclick="selectNatal('postwar')" id="btn-postwar" class="natal-btn tab-active text-left p-4 rounded-xl border border-slate-700 transition-all">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-white">日本国憲法施行図</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-indigo-950/60 text-indigo-200">1947/05/03</span>
+                    </div>
+                    <p class="text-xs text-indigo-100/80">戦後・現代日本のスタート（標準）</p>
+                </button>
+
+                <button onclick="selectNatal('sf')" id="btn-sf" class="natal-btn text-left p-4 rounded-xl border border-slate-700 hover:border-indigo-500 transition-all bg-slate-800/40">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-white">サンフランシスコ講和条約</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300">1952/04/28</span>
+                    </div>
+                    <p class="text-xs text-slate-400">主権回復・国際社会への復帰</p>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. メインダッシュボード：バイオリズムグラフ & 転換期アラート -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 変動スコアグラフ -->
+            <div class="lg:col-span-2 glass-panel rounded-2xl p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                                <span>社会変動バイオリズム（日本 × 世界）</span>
+                                <span id="chart-date-badge" class="text-xs font-mono font-normal px-2 py-0.5 rounded bg-slate-800 text-indigo-300 border border-slate-700"></span>
+                            </h2>
+                            <p class="text-xs text-slate-400">基準日の前後6ヶ月：日本の始原図への影響と、世界全体の天体緊張度（トランジット同士）を比較</p>
+                        </div>
+                        <span class="text-xs px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                            リアルタイム天文計算
+                        </span>
+                    </div>
+                    <div class="relative h-64 w-full">
+                        <canvas id="biorhythmChart"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-800 flex flex-wrap gap-4 text-xs text-slate-400">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-1 rounded-full bg-indigo-400"></span>
+                        <span>日本の変動スコア（始原図・進行図への刺激）</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-1 rounded-full bg-emerald-400"></span>
+                        <span>世界の変動スコア（外惑星同士の角度・食）</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <span>ピーク（タップ/ホバーで内訳表示）</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-0.5 h-3.5 bg-amber-400 inline-block"></span>
+                        <span class="text-amber-300">実際の歴史イベントピン</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 転換期ピックアップ（アラート） -->
+            <div class="glass-panel rounded-2xl p-6 flex flex-col">
+                <h2 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
+                    <span>⚡ 注目・転換期ピックアップ</span>
+                </h2>
+                <p class="text-xs text-slate-400 mb-4">向こう6ヶ月のタイトな天体配置（日本国内＆世界情勢）</p>
+                
+                <div id="alerts-container" class="space-y-3 overflow-y-auto max-h-72 pr-1">
+                    <!-- JSで動的に生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 現行天体（トランジット）・プログレス・世界情勢（食・四季図） -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 現在の天体配置 -->
+            <div class="glass-panel rounded-2xl p-6">
+                <h2 class="text-base font-bold text-white mb-3 flex items-center justify-between">
+                    <span>🪐 トランジット天体（現行）</span>
+                    <span class="text-xs font-normal text-slate-400">地心視黄経</span>
+                </h2>
+                <div class="grid grid-cols-2 gap-2" id="current-planets-grid">
+                    <!-- JSで動的に生成 -->
+                </div>
+            </div>
+
+            <!-- プログレス（セカンダリープログレッション） -->
+            <div class="glass-panel rounded-2xl p-6 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-white mb-1 flex items-center justify-between">
+                        <span>⏳ 進行図（プログレス）</span>
+                        <span class="text-xs font-normal text-purple-300 bg-purple-950/60 border border-purple-700/50 px-2 py-0.5 rounded">一日一年法</span>
+                    </h2>
+                    <p class="text-xs text-slate-400 mb-3">国の「体内時計」と時代の長期的なテーマ</p>
+                    
+                    <div class="grid grid-cols-2 gap-2 mb-3" id="progressed-planets-grid">
+                        <!-- JSで動的に生成 -->
+                    </div>
+                </div>
+                <div class="p-3 rounded-xl bg-purple-950/30 border border-purple-800/40">
+                    <div class="text-xs text-purple-300 font-semibold mb-1">プログレスの重要アスペクト</div>
+                    <div id="progressed-aspects-info" class="text-xs text-slate-200 space-y-1">計算中...</div>
+                </div>
+            </div>
+
+            <!-- 世界情勢ベース（日食・月食・四季図・外惑星） -->
+            <div class="glass-panel rounded-2xl p-6 space-y-3">
+                <h2 class="text-base font-bold text-white">🌍 世界情勢（食・四季図・外惑星）</h2>
+                
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-amber-700/40">
+                    <div class="text-xs text-amber-400 font-semibold mb-1">🌑🌕 直近の日食・月食（エクリプス）</div>
+                    <div id="eclipse-info" class="text-xs text-slate-200 space-y-1">計算中...</div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/70">
+                    <div class="text-xs text-indigo-400 font-semibold mb-1">直近のルネーション（新月・満月）</div>
+                    <div id="lunation-info" class="text-xs text-slate-200">計算中...</div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/70">
+                    <div class="text-xs text-sky-400 font-semibold mb-1">次の四季図（イングレス）</div>
+                    <div id="season-info" class="text-xs text-slate-200">計算中...</div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/70">
+                    <div class="text-xs text-emerald-400 font-semibold mb-1">外惑星同士の時代アスペクト</div>
+                    <div id="outer-aspects-info" class="text-xs text-slate-200">計算中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 定数・マスタデータ ---
+        const ZODIAC = [
+            { name: '牡羊座', symbol: '♈' }, { name: '牡牛座', symbol: '♉' },
+            { name: '双子座', symbol: '♊' }, { name: '蟹座', symbol: '♋' },
+            { name: '獅子座', symbol: '♌' }, { name: '乙女座', symbol: '♍' },
+            { name: '天秤座', symbol: '♎' }, { name: '蠍座', symbol: '♏' },
+            { name: '射手座', symbol: '♐' }, { name: '山羊座', symbol: '♑' },
+            { name: '水瓶座', symbol: '♒' }, { name: '魚座', symbol: '♓' }
+        ];
+
+        const PLANETS = [
+            { id: 'Sun', name: '太陽', symbol: '☉', weight: 3 },
+            { id: 'Moon', name: '月', symbol: '☽', weight: 2 },
+            { id: 'Mercury', name: '水星', symbol: '☿', weight: 1 },
+            { id: 'Venus', name: '金星', symbol: '♀', weight: 1 },
+            { id: 'Mars', name: '火星', symbol: '♂', weight: 2.5 },
+            { id: 'Jupiter', name: '木星', symbol: '♃', weight: 2 },
+            { id: 'Saturn', name: '土星', symbol: '♄', weight: 3.5 },
+            { id: 'Uranus', name: '天王星', symbol: '♅', weight: 4 },
+            { id: 'Neptune', name: '海王星', symbol: '♆', weight: 4 },
+            { id: 'Pluto', name: '冥王星', symbol: '♇', weight: 4.5 }
+        ];
+
+        // 日本の3つの始原図データ（JSTをUTCに変換して保持）
+        const NATAL_CHARTS = {
+            meiji: {
+                name: '明治憲法発布図',
+                date: new Date('1889-02-11T01:30:00Z'), // 10:30 JST
+                desc: '1889年2月11日 10:30 (東京)'
+            },
+            postwar: {
+                name: '日本国憲法施行図',
+                date: new Date('1947-05-03T01:00:00Z'), // 10:00 JST
+                desc: '1947年5月3日 10:00 (東京)'
+            },
+            sf: {
+                name: 'サンフランシスコ講和条約発効図',
+                date: new Date('1952-04-28T13:30:00Z'), // 22:30 JST
+                desc: '1952年4月28日 22:30 (東京)'
+            }
+        };
+
+        // 歴史的転換期・イベントデータベース（プリセット＆グラフ上のピン表示用）
+        const HISTORICAL_EVENTS = [
+            { date: '1989-01-07', shortTitle: '昭和崩御・平成改元', title: '昭和天皇崩御・平成改元 (1989/1/7)', preset: true },
+            { date: '1989-11-09', shortTitle: 'ベルリンの壁崩壊', title: 'ベルリンの壁崩壊 (1989/11/9)', preset: false },
+            { date: '1989-12-29', shortTitle: '日経平均最高値', title: '日経平均史上最高値・バブル絶頂 (1989/12/29)', preset: false },
+            { date: '1990-01-04', shortTitle: 'バブル崩壊開始', title: 'バブル崩壊・株価大暴落開始 (1990/1/4)', preset: true },
+            { date: '1995-01-17', shortTitle: '阪神・淡路大震災', title: '阪神・淡路大震災 (1995/1/17)', preset: true },
+            { date: '1995-03-20', shortTitle: '地下鉄サリン事件', title: '地下鉄サリン事件 (1995/3/20)', preset: false },
+            { date: '2001-09-11', shortTitle: '米同時多発テロ', title: 'アメリカ同時多発テロ (2001/9/11)', preset: true },
+            { date: '2008-09-15', shortTitle: 'リーマンショック', title: 'リーマン・ショック (2008/9/15)', preset: true },
+            { date: '2011-03-11', shortTitle: '東日本大震災', title: '東日本大震災・福島第一原発事故 (2011/3/11)', preset: true },
+            { date: '2019-05-01', shortTitle: '令和改元', title: '令和改元 (2019/5/1)', preset: true },
+            { date: '2020-03-11', shortTitle: 'WHOパンデミック宣言', title: 'WHOパンデミック宣言 (2020/3/11)', preset: false },
+            { date: '2020-04-07', shortTitle: 'コロナ緊急事態宣言', title: 'コロナ第1回緊急事態宣言 (2020/4/7)', preset: true },
+            { date: '2022-02-24', shortTitle: 'ウクライナ侵攻', title: 'ロシア・ウクライナ侵攻開始 (2022/2/24)', preset: true },
+            { date: '2024-01-01', shortTitle: '能登半島地震', title: '令和6年能登半島地震 (2024/1/1)', preset: false }
+        ];
+
+        let currentNatalKey = 'postwar';
+        let chartInstance = null;
+        let baseDate = new Date(); // シミュレーション基準日時
+
+        // --- 2. Astronomy Engine を使った天文計算関数 ---
+
+        // 指定日時の天体の黄経（0〜360度）を取得
+        function getEclipticLongitude(bodyName, date) {
+            if (bodyName === 'Sun') {
+                return Astronomy.SunPosition(date).elon;
+            }
+            if (bodyName === 'Moon') {
+                return Astronomy.EclipticGeoMoon(date).lon;
+            }
+            const vec = Astronomy.GeoVector(bodyName, date, true);
+            const ecl = Astronomy.Ecliptic(vec);
+            return ecl.elon;
+        }
+
+        // 黄経を「星座 + 度数」のフォーマットに変換
+        function formatZodiac(lon) {
+            const normLon = ((lon % 360) + 360) % 360;
+            const signIndex = Math.floor(normLon / 30);
+            const degree = Math.floor(normLon % 30);
+            const minute = Math.floor((normLon % 1) * 60);
+            return `${ZODIAC[signIndex].symbol} ${ZODIAC[signIndex].name} ${degree}°${String(minute).padStart(2, '0')}'`;
+        }
+
+        // 2つの黄経の角度差（0〜180度）を計算
+        function getAngleDiff(lon1, lon2) {
+            let diff = Math.abs(lon1 - lon2) % 360;
+            if (diff > 180) diff = 360 - diff;
+            return diff;
+        }
+
+        // 始原図の天体位置をキャッシュ計算
+        function getNatalPositions(natalKey) {
+            const date = NATAL_CHARTS[natalKey].date;
+            const positions = {};
+            ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'].forEach(p => {
+                positions[p] = getEclipticLongitude(p, date);
+            });
+            return positions;
+        }
+
+        // プログレス（一日一年法：セカンダリープログレッション）の天体位置を計算
+        function getProgressedPositions(natalKey, targetDate) {
+            const natalDate = NATAL_CHARTS[natalKey].date;
+            // 経過年数（1太陽年 = 365.24219日）を「日数」として始原図の日時に加算
+            const elapsedMs = targetDate.getTime() - natalDate.getTime();
+            const elapsedYears = elapsedMs / (365.24219 * 24 * 60 * 60 * 1000);
+            const progressedDate = new Date(natalDate.getTime() + elapsedYears * 24 * 60 * 60 * 1000);
+
+            const positions = {};
+            ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'].forEach(p => {
+                positions[p] = getEclipticLongitude(p, progressedDate);
+            });
+            return { positions, elapsedYears };
+        }
+
+        // 指定期間の「日食・月食」リストを取得
+        function getEclipsesInRange(startDate, endDate) {
+            const eclipses = [];
+            
+            // 日食の検索
+            let solar = Astronomy.SearchGlobalSolarEclipse(startDate);
+            while (solar && solar.peak.date <= endDate) {
+                const lon = getEclipticLongitude('Sun', solar.peak.date);
+                const kindMap = { total: '皆既日食', annular: '金環日食', partial: '部分日食', hybrid: '金環皆既日食' };
+                eclipses.push({
+                    type: 'solar',
+                    name: kindMap[solar.kind] || '日食',
+                    date: solar.peak.date,
+                    lon: lon
+                });
+                solar = Astronomy.NextGlobalSolarEclipse(solar.peak);
+            }
+
+            // 月食の検索
+            let lunar = Astronomy.SearchLunarEclipse(startDate);
+            while (lunar && lunar.peak.date <= endDate) {
+                // 皆既・部分月食のみ抽出（半影月食は影響が弱いため除外）
+                if (lunar.kind === 'total' || lunar.kind === 'partial') {
+                    const lon = getEclipticLongitude('Moon', lunar.peak.date);
+                    eclipses.push({
+                        type: 'lunar',
+                        name: lunar.kind === 'total' ? '皆既月食' : '部分月食',
+                        date: lunar.peak.date,
+                        lon: lon
+                    });
+                }
+                lunar = Astronomy.NextLunarEclipse(lunar.peak);
+            }
+
+            return eclipses.sort((a, b) => a.date - b.date);
+        }
+
+        // 特定日の「社会変動スコア」と「ヒットしているアスペクト（全内訳含む）」を計算
+        function calculateDayImpact(targetDate, natalPositions, progressedPositions, eclipses) {
+            let totalScore = 0;
+            const hits = [];
+            const breakdown = []; // ツールチップ表示用の全スコア内訳
+
+            // トランジット側でチェックする天体（社会に影響を与える重い天体＋火星）
+            const transitBodies = [
+                { id: 'Mars', name: '火星', weight: 1.5 },
+                { id: 'Saturn', name: '土星', weight: 2.5 },
+                { id: 'Uranus', name: '天王星', weight: 3.0 },
+                { id: 'Neptune', name: '海王星', weight: 3.0 },
+                { id: 'Pluto', name: '冥王星', weight: 3.5 }
+            ];
+
+            // 始原図＋プログレス側のターゲット
+            const targets = [
+                { lon: natalPositions['Sun'], name: 'N太陽', mult: 1.5 },
+                { lon: natalPositions['Moon'], name: 'N月', mult: 1.4 },
+                { lon: natalPositions['Saturn'], name: 'N土星', mult: 1.1 },
+                { lon: natalPositions['Pluto'], name: 'N冥王星', mult: 1.2 },
+                { lon: progressedPositions['Sun'], name: 'P太陽', mult: 1.4 },
+                { lon: progressedPositions['Moon'], name: 'P月', mult: 1.2 }
+            ];
+
+            const orb = 2.0; // 許容オーブ（2度以内）
+
+            transitBodies.forEach(tBody => {
+                const tLon = getEclipticLongitude(tBody.id, targetDate);
+
+                targets.forEach(target => {
+                    const diff = getAngleDiff(tLon, target.lon);
+
+                    let aspectType = null;
+                    let exactDiff = 999;
+
+                    if (diff <= orb) {
+                        aspectType = '合 (0°)';
+                        exactDiff = diff;
+                    } else if (Math.abs(diff - 90) <= orb) {
+                        aspectType = 'スクエア (90°)';
+                        exactDiff = Math.abs(diff - 90);
+                    } else if (Math.abs(diff - 180) <= orb) {
+                        aspectType = 'オポジション (180°)';
+                        exactDiff = Math.abs(diff - 180);
+                    }
+
+                    if (aspectType) {
+                        const tightness = (orb - exactDiff) / orb;
+                        const score = tBody.weight * target.mult * (0.5 + tightness) * 10;
+                        totalScore += score;
+
+                        breakdown.push({
+                            scope: 'JP',
+                            label: `🇯🇵 T${tBody.name}×${target.name} ${aspectType.split(' ')[0]}`,
+                            pts: Math.round(score)
+                        });
+
+                        if (exactDiff <= 1.0) {
+                            hits.push({
+                                scope: 'JP',
+                                title: `T${tBody.name} × ${target.name}`,
+                                aspect: aspectType,
+                                orb: exactDiff.toFixed(2),
+                                score: score,
+                                isEclipse: false
+                            });
+                        }
+                    }
+                });
+            });
+
+            // 日食・月食の影響チェック（前後7日以内かつ、始原図の太陽・月・P太陽とハードアスペクトを作る場合）
+            eclipses.forEach(ec => {
+                const daysDiff = Math.abs(targetDate.getTime() - ec.date.getTime()) / (24 * 60 * 60 * 1000);
+                if (daysDiff <= 7) {
+                    const ecTargets = [
+                        { lon: natalPositions['Sun'], name: 'N太陽' },
+                        { lon: natalPositions['Moon'], name: 'N月' },
+                        { lon: progressedPositions['Sun'], name: 'P太陽' }
+                    ];
+                    ecTargets.forEach(et => {
+                        const angle = getAngleDiff(ec.lon, et.lon);
+                        if (angle <= 3.0 || Math.abs(angle - 90) <= 3.0 || Math.abs(angle - 180) <= 3.0) {
+                            const ecScore = 35; // 食のヒットは大きなインパクトとして加算
+                            totalScore += ecScore;
+                            const aspName = angle <= 3.0 ? '合 (0°)' : (Math.abs(angle - 90) <= 3.0 ? '90°' : '180°');
+                            breakdown.push({
+                                scope: 'JP',
+                                label: `🇯🇵 ${ec.name}×${et.name} (${aspName.split(' ')[0]})`,
+                                pts: ecScore
+                            });
+                            hits.push({
+                                scope: 'JP',
+                                title: `【${ec.name}】 × ${et.name}`,
+                                aspect: aspName,
+                                orb: (angle <= 3.0 ? angle : Math.min(Math.abs(angle - 90), Math.abs(angle - 180))).toFixed(1),
+                                score: ecScore,
+                                isEclipse: true,
+                                exactDate: ec.date
+                            });
+                        }
+                    });
+                }
+            });
+
+            breakdown.sort((a, b) => b.pts - a.pts);
+            return { score: Math.round(totalScore), hits, breakdown };
+        }
+
+        // 世界全体（トランジット天体同士＋食）の「社会変動スコア」と「ヒット（全内訳含む）」を計算
+        function calculateWorldDayImpact(targetDate, eclipses) {
+            let worldScore = 0;
+            const hits = [];
+            const breakdown = [];
+
+            // 世界情勢を動かす天体ペア（火星〜冥王星のハードアスペクト）
+            const bodies = [
+                { id: 'Mars', name: '火星', weight: 1.4 },
+                { id: 'Jupiter', name: '木星', weight: 1.8 },
+                { id: 'Saturn', name: '土星', weight: 2.5 },
+                { id: 'Uranus', name: '天王星', weight: 3.0 },
+                { id: 'Neptune', name: '海王星', weight: 3.0 },
+                { id: 'Pluto', name: '冥王星', weight: 3.5 }
+            ];
+
+            const lons = {};
+            bodies.forEach(b => { lons[b.id] = getEclipticLongitude(b.id, targetDate); });
+
+            const orb = 3.0; // 外惑星同士は影響期間が長いためオーブ3度で評価
+
+            for (let i = 0; i < bodies.length; i++) {
+                for (let j = i + 1; j < bodies.length; j++) {
+                    const b1 = bodies[i];
+                    const b2 = bodies[j];
+                    // 火星×木星のような日常的なペアは除外し、土星以遠が絡む組み合わせを重視
+                    if (b1.id === 'Mars' && b2.id === 'Jupiter') continue;
+
+                    const diff = getAngleDiff(lons[b1.id], lons[b2.id]);
+                    let aspectType = null;
+                    let exactDiff = 999;
+
+                    if (diff <= orb) {
+                        aspectType = '合 (0°)';
+                        exactDiff = diff;
+                    } else if (Math.abs(diff - 90) <= orb) {
+                        aspectType = 'スクエア (90°)';
+                        exactDiff = Math.abs(diff - 90);
+                    } else if (Math.abs(diff - 180) <= orb) {
+                        aspectType = 'オポジション (180°)';
+                        exactDiff = Math.abs(diff - 180);
+                    }
+
+                    if (aspectType) {
+                        const tightness = (orb - exactDiff) / orb;
+                        const pairWeight = (b1.weight + b2.weight) * 0.65;
+                        const score = pairWeight * (0.4 + tightness) * 9;
+                        worldScore += score;
+
+                        breakdown.push({
+                            scope: 'WORLD',
+                            label: `🌍 T${b1.name}×T${b2.name} ${aspectType.split(' ')[0]}`,
+                            pts: Math.round(score)
+                        });
+
+                        // 土星以上の重い天体同士が1.2度以内にタイトに重なる時を世界アラートとして抽出
+                        if (b1.id !== 'Mars' && exactDiff <= 1.2) {
+                            hits.push({
+                                scope: 'WORLD',
+                                title: `T${b1.name} × T${b2.name}`,
+                                aspect: aspectType,
+                                orb: exactDiff.toFixed(2),
+                                score: score,
+                                isEclipse: false
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 日食・月食の発生そのものによる世界全体へのインパクト（前後5日間）
+            eclipses.forEach(ec => {
+                const daysDiff = Math.abs(targetDate.getTime() - ec.date.getTime()) / (24 * 60 * 60 * 1000);
+                if (daysDiff <= 5) {
+                    const baseEcScore = ec.type === 'solar' ? 28 : 20;
+                    const ecScore = baseEcScore * (1 - daysDiff / 6);
+                    worldScore += ecScore;
+                    const sign = formatZodiac(ec.lon).split(' ')[1];
+                    breakdown.push({
+                        scope: 'WORLD',
+                        label: `🌍 ${ec.name} (${sign})`,
+                        pts: Math.round(ecScore)
+                    });
+                    hits.push({
+                        scope: 'WORLD',
+                        title: `【${ec.name}】 (${sign})`,
+                        aspect: '世界共通イベント',
+                        orb: '0.0',
+                        score: ecScore,
+                        isEclipse: true,
+                        exactDate: ec.date
+                    });
+                }
+            });
+
+            breakdown.sort((a, b) => b.pts - a.pts);
+            return { score: Math.round(worldScore), hits, breakdown };
+        }
+
+        // --- 3. UI更新処理 ---
+
+        function updateCurrentPlanets() {
+            const container = document.getElementById('current-planets-grid');
+            container.innerHTML = '';
+
+            PLANETS.forEach(p => {
+                const lon = getEclipticLongitude(p.id, baseDate);
+                const formatted = formatZodiac(lon);
+                
+                const card = document.createElement('div');
+                card.className = 'p-2 rounded-lg bg-slate-800/50 border border-slate-700/60 flex flex-col justify-between';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-0.5">
+                        <span>${p.name}</span>
+                        <span class="text-indigo-400 font-bold">${p.symbol}</span>
+                    </div>
+                    <div class="text-[11px] font-medium text-slate-200">${formatted}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function updateProgressedPanel() {
+            const natalPositions = getNatalPositions(currentNatalKey);
+            const { positions: progPos, elapsedYears } = getProgressedPositions(currentNatalKey, baseDate);
+            
+            const grid = document.getElementById('progressed-planets-grid');
+            grid.innerHTML = '';
+
+            const progBodies = [
+                { id: 'Sun', name: 'P太陽', symbol: '☉' },
+                { id: 'Moon', name: 'P月', symbol: '☽' },
+                { id: 'Mercury', name: 'P水星', symbol: '☿' },
+                { id: 'Venus', name: 'P金星', symbol: '♀' },
+                { id: 'Mars', name: 'P火星', symbol: '♂' },
+                { id: 'Saturn', name: 'P土星', symbol: '♄' }
+            ];
+
+            progBodies.forEach(p => {
+                const formatted = formatZodiac(progPos[p.id]);
+                const card = document.createElement('div');
+                card.className = 'p-2 rounded-lg bg-slate-800/50 border border-purple-800/40 flex flex-col justify-between';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between text-xs text-purple-300 mb-0.5">
+                        <span>${p.name}</span>
+                        <span class="font-bold">${p.symbol}</span>
+                    </div>
+                    <div class="text-[11px] font-medium text-slate-200">${formatted}</div>
+                `;
+                grid.appendChild(card);
+            });
+
+            // プログレス同士・始原図との重要アスペクト抽出
+            const pAspects = [];
+            const pmAngle = getAngleDiff(progPos['Sun'], progPos['Moon']);
+            if (pmAngle <= 5) pAspects.push(`✨ P新月フェーズ (P太陽×P月 合 差${pmAngle.toFixed(1)}°)`);
+            else if (Math.abs(pmAngle - 180) <= 5) pAspects.push(`🌕 P満月フェーズ (P太陽×P月 180° 差${Math.abs(pmAngle-180).toFixed(1)}°)`);
+
+            ['Sun', 'Moon', 'Saturn', 'Pluto'].forEach(nKey => {
+                const nName = { Sun: 'N太陽', Moon: 'N月', Saturn: 'N土星', Pluto: 'N冥王星' }[nKey];
+                const diff = getAngleDiff(progPos['Sun'], natalPositions[nKey]);
+                if (diff <= 1.5) pAspects.push(`P太陽 × ${nName} 合 (0°)`);
+                else if (Math.abs(diff - 90) <= 1.5) pAspects.push(`P太陽 × ${nName} スクエア (90°)`);
+                else if (Math.abs(diff - 180) <= 1.5) pAspects.push(`P太陽 × ${nName} オポジション (180°)`);
+            });
+
+            const infoEl = document.getElementById('progressed-aspects-info');
+            infoEl.innerHTML = pAspects.length > 0
+                ? pAspects.map(a => `<div class="text-purple-200">• ${a}</div>`).join('')
+                : `<div class="text-slate-400">建国から約${Math.floor(elapsedYears)}年経過。現在、P太陽・P月に極端なハードアスペクトはありません。</div>`;
+        }
+
+        function updateWorldContext() {
+            const formatJPDate = (dateObj) => {
+                return `${dateObj.getFullYear()}/${dateObj.getMonth() + 1}/${dateObj.getDate()} ${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
+            };
+
+            // 1. 直近の日食・月食 (基準日から前後3ヶ月を検索)
+            const searchStart = new Date(baseDate.getTime() - 45 * 24 * 60 * 60 * 1000);
+            const searchEnd = new Date(baseDate.getTime() + 180 * 24 * 60 * 60 * 1000);
+            const eclipses = getEclipsesInRange(searchStart, searchEnd);
+            
+            document.getElementById('eclipse-info').innerHTML = eclipses.slice(0, 3).map(ec => {
+                const icon = ec.type === 'solar' ? '🌑' : '🌕';
+                const sign = formatZodiac(ec.lon).split(' ')[1];
+                return `<div class="flex justify-between items-center">
+                    <span>${icon} <b>${ec.name}</b> (${sign})</span>
+                    <span class="text-slate-400 font-mono">${ec.date.getFullYear()}/${ec.date.getMonth()+1}/${ec.date.getDate()}</span>
+                </div>`;
+            }).join('') || '<span class="text-slate-400">直近の食データなし</span>';
+
+            // 2. 直近の新月・満月
+            const nextNewMoon = Astronomy.SearchMoonPhase(0, baseDate, 40);
+            const nextFullMoon = Astronomy.SearchMoonPhase(180, baseDate, 40);
+            const nmLon = getEclipticLongitude('Sun', nextNewMoon.date);
+            const fmLon = getEclipticLongitude('Moon', nextFullMoon.date);
+
+            document.getElementById('lunation-info').innerHTML = `
+                <div class="flex justify-between items-center py-0.5">
+                    <span>🌑 次回新月: <b>${formatJPDate(nextNewMoon.date)}</b></span>
+                    <span class="text-slate-400">${formatZodiac(nmLon).split(' ')[1]}</span>
+                </div>
+                <div class="flex justify-between items-center py-0.5">
+                    <span>🌕 次回満月: <b>${formatJPDate(nextFullMoon.date)}</b></span>
+                    <span class="text-slate-400">${formatZodiac(fmLon).split(' ')[1]}</span>
+                </div>
+            `;
+
+            // 3. 四季図（直近の分点・至点）
+            const seasons = Astronomy.Seasons(baseDate.getFullYear());
+            const nextYearSeasons = Astronomy.Seasons(baseDate.getFullYear() + 1);
+            const seasonList = [
+                { name: '春分図 (牡羊座0°)', time: seasons.mar_equinox },
+                { name: '夏至図 (蟹座0°)', time: seasons.jun_solstice },
+                { name: '秋分図 (天秤座0°)', time: seasons.sep_equinox },
+                { name: '冬至図 (山羊座0°)', time: seasons.dec_solstice },
+                { name: '翌年春分図', time: nextYearSeasons.mar_equinox }
+            ];
+            const upcomingSeason = seasonList.find(s => s.time.date > baseDate);
+            if (upcomingSeason) {
+                document.getElementById('season-info').innerHTML = `
+                    次回: <b>${upcomingSeason.name}</b> (${formatJPDate(upcomingSeason.time.date)})
+                `;
+            }
+
+            // 4. 外惑星同士のハードアスペクトチェック
+            const outers = [
+                { id: 'Jupiter', name: '木星' },
+                { id: 'Saturn', name: '土星' },
+                { id: 'Uranus', name: '天王星' },
+                { id: 'Neptune', name: '海王星' },
+                { id: 'Pluto', name: '冥王星' }
+            ];
+            const outerAspects = [];
+            for (let i = 0; i < outers.length; i++) {
+                for (let j = i + 1; j < outers.length; j++) {
+                    const lon1 = getEclipticLongitude(outers[i].id, baseDate);
+                    const lon2 = getEclipticLongitude(outers[j].id, baseDate);
+                    const diff = getAngleDiff(lon1, lon2);
+                    
+                    if (diff <= 4) outerAspects.push(`${outers[i].name}×${outers[j].name} 合 (${diff.toFixed(1)}°)`);
+                    else if (Math.abs(diff - 90) <= 4) outerAspects.push(`${outers[i].name}×${outers[j].name} 90° (${Math.abs(diff-90).toFixed(1)}°)`);
+                    else if (Math.abs(diff - 180) <= 4) outerAspects.push(`${outers[i].name}×${outers[j].name} 180° (${Math.abs(diff-180).toFixed(1)}°)`);
+                }
+            }
+            document.getElementById('outer-aspects-info').innerHTML = outerAspects.length > 0 
+                ? outerAspects.map(a => `<span class="inline-block bg-emerald-950/80 border border-emerald-700/50 text-emerald-200 text-[11px] px-2 py-0.5 rounded mr-1 mb-1">${a}</span>`).join('')
+                : '<span class="text-slate-400">現在、外惑星同士のタイトなハードアスペクトはありません</span>';
+        }
+
+        function renderBiorhythmAndAlerts() {
+            const natalPositions = getNatalPositions(currentNatalKey);
+            const { positions: progressedPositions } = getProgressedPositions(currentNatalKey, baseDate);
+            
+            const scanStart = new Date(baseDate.getTime() - 185 * 24 * 60 * 60 * 1000);
+            const scanEnd = new Date(baseDate.getTime() + 185 * 24 * 60 * 60 * 1000);
+            const eclipses = getEclipsesInRange(scanStart, scanEnd);
+
+            const labels = [];
+            const jpScores = [];
+            const worldScores = [];
+            const jpPointColors = [];
+            const worldPointColors = [];
+            const dayDetails = []; // ツールチップで表示する各日の詳細内訳
+            const sampleDates = [];
+            const alertEvents = [];
+
+            // 前後180日（計360日）を5日刻みでスキャン
+            for (let offset = -180; offset <= 180; offset += 5) {
+                const targetDate = new Date(baseDate.getTime() + offset * 24 * 60 * 60 * 1000);
+                const label = `${targetDate.getFullYear()}/${targetDate.getMonth() + 1}/${targetDate.getDate()}`;
+                
+                const jpImpact = calculateDayImpact(targetDate, natalPositions, progressedPositions, eclipses);
+                const worldImpact = calculateWorldDayImpact(targetDate, eclipses);
+
+                labels.push(label);
+                sampleDates.push(targetDate);
+                jpScores.push(jpImpact.score);
+                worldScores.push(worldImpact.score);
+                dayDetails.push({
+                    jp: jpImpact.breakdown,
+                    world: worldImpact.breakdown
+                });
+
+                // スコアが高い山を赤系、通常をそれぞれのテーマカラーに色分け
+                jpPointColors.push(jpImpact.score >= 55 ? '#f43f5e' : '#818cf8');
+                worldPointColors.push(worldImpact.score >= 55 ? '#f43f5e' : '#34d399');
+
+                // 基準日以降で強いヒットがある日をアラート抽出（日本・世界両方）
+                if (offset >= 0) {
+                    const combinedHits = [...jpImpact.hits, ...worldImpact.hits];
+                    combinedHits.forEach(hit => {
+                        const exists = alertEvents.find(e => e.title === hit.title && e.aspect === hit.aspect && e.scope === hit.scope);
+                        if (!exists) {
+                            const d = hit.exactDate || targetDate;
+                            alertEvents.push({
+                                scope: hit.scope,
+                                dateStr: `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日${hit.isEclipse ? '' : '頃'}`,
+                                title: hit.title,
+                                aspect: hit.aspect,
+                                orb: hit.orb,
+                                score: hit.score,
+                                isEclipse: hit.isEclipse
+                            });
+                        }
+                    });
+                }
+            }
+
+            // 表示中のグラフ範囲内（前後180日）に該当する「実際の歴史イベントピン」を特定
+            const visiblePins = [];
+            const rangeStartMs = sampleDates[0].getTime();
+            const rangeEndMs = sampleDates[sampleDates.length - 1].getTime();
+            const totalSpanMs = rangeEndMs - rangeStartMs;
+
+            HISTORICAL_EVENTS.forEach(ev => {
+                const [y, m, d] = ev.date.split('-').map(Number);
+                const evTime = new Date(y, m - 1, d, 12, 0, 0).getTime();
+                if (evTime >= rangeStartMs && evTime <= rangeEndMs) {
+                    const ratio = (evTime - rangeStartMs) / totalSpanMs;
+                    visiblePins.push({
+                        ratio: ratio,
+                        label: `📌 ${ev.shortTitle} (${m}/${d})`,
+                        fullTitle: ev.title
+                    });
+                }
+            });
+
+            // グラフ上に歴史イベントピン（縦の破線＆ラベル）を描画するカスタムプラグイン
+            const eventPinPlugin = {
+                id: 'eventPinPlugin',
+                afterDatasetsDraw(chart) {
+                    if (visiblePins.length === 0) return;
+                    const { ctx, chartArea: { top, bottom, left, right } } = chart;
+                    const width = right - left;
+
+                    ctx.save();
+                    visiblePins.forEach((pin, idx) => {
+                        const xPos = left + width * pin.ratio;
+
+                        // 金色の縦破線
+                        ctx.beginPath();
+                        ctx.setLineDash([4, 4]);
+                        ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+                        ctx.lineWidth = 1.5;
+                        ctx.moveTo(xPos, top);
+                        ctx.lineTo(xPos, bottom);
+                        ctx.stroke();
+
+                        // ラベル背景ピル（複数重なる場合は高さをずらす）
+                        ctx.setLineDash([]);
+                        ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
+                        const textWidth = ctx.measureText(pin.label).width;
+                        const padX = 6;
+                        const boxW = textWidth + padX * 2;
+                        const boxH = 18;
+                        const yPos = top + 6 + (idx % 3) * 22;
+
+                        // 画面端からはみ出さないようにX位置を調整
+                        let boxX = xPos - boxW / 2;
+                        if (boxX < left + 2) boxX = left + 2;
+                        if (boxX + boxW > right - 2) boxX = right - boxW - 2;
+
+                        ctx.fillStyle = 'rgba(120, 53, 15, 0.9)';
+                        ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.roundRect(boxX, yPos, boxW, boxH, 4);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // ラベル文字
+                        ctx.fillStyle = '#fef3c7';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(pin.label, boxX + boxW / 2, yPos + boxH / 2);
+                    });
+                    ctx.restore();
+                }
+            };
+
+            // アラート一覧の描画（食のヒットを優先して上に表示）
+            alertEvents.sort((a, b) => (b.isEclipse ? 1 : 0) - (a.isEclipse ? 1 : 0));
+
+            const alertsContainer = document.getElementById('alerts-container');
+            alertsContainer.innerHTML = '';
+            if (alertEvents.length === 0) {
+                alertsContainer.innerHTML = `<div class="text-xs text-slate-400 p-4 text-center border border-dashed border-slate-700 rounded-xl">向こう6ヶ月間に極端にタイトなハードアスペクトは検出されませんでした。</div>`;
+            } else {
+                alertEvents.slice(0, 10).forEach(ev => {
+                    const isWorld = ev.scope === 'WORLD';
+                    const borderClass = ev.isEclipse
+                        ? 'border-amber-400 bg-amber-950/30'
+                        : (isWorld ? 'border-emerald-500 bg-slate-800/80' : 'border-indigo-500 bg-slate-800/80');
+                    const scopeBadge = isWorld
+                        ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mr-1.5">🌍 世界</span>'
+                        : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 mr-1.5">🇯🇵 日本</span>';
+                    const badgeClass = ev.isEclipse ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-700/80 text-slate-300';
+                    const dateColor = ev.isEclipse ? 'text-amber-400' : (isWorld ? 'text-emerald-300' : 'text-indigo-300');
+
+                    const item = document.createElement('div');
+                    item.className = `p-3 rounded-xl border-l-4 ${borderClass} flex flex-col gap-1`;
+                    item.innerHTML = `
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                ${scopeBadge}
+                                <span class="text-xs font-bold ${dateColor}">${ev.dateStr}</span>
+                            </div>
+                            <span class="text-[10px] px-2 py-0.5 rounded ${badgeClass}">${ev.isEclipse ? '食' : 'オーブ ' + ev.orb + '°'}</span>
+                        </div>
+                        <div class="text-sm font-bold text-white">${ev.title} <span class="text-xs font-normal text-slate-300">(${ev.aspect})</span></div>
+                    `;
+                    alertsContainer.appendChild(item);
+                });
+            }
+
+            // Chart.js グラフの描画（日本と世界の2軸比較）
+            const ctx = document.getElementById('biorhythmChart').getContext('2d');
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '🇯🇵 日本の変動スコア',
+                            data: jpScores,
+                            borderColor: '#818cf8',
+                            backgroundColor: 'rgba(99, 102, 241, 0.14)',
+                            borderWidth: 2.2,
+                            pointBackgroundColor: jpPointColors,
+                            pointBorderColor: jpPointColors,
+                            pointRadius: 3,
+                            pointHoverRadius: 6,
+                            fill: true,
+                            tension: 0.35
+                        },
+                        {
+                            label: '🌍 世界の変動スコア',
+                            data: worldScores,
+                            borderColor: '#34d399',
+                            backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                            borderWidth: 2,
+                            borderDash: [4, 3],
+                            pointBackgroundColor: worldPointColors,
+                            pointBorderColor: worldPointColors,
+                            pointRadius: 2.5,
+                            pointHoverRadius: 5,
+                            fill: true,
+                            tension: 0.35
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: '#cbd5e1',
+                                boxWidth: 12,
+                                font: { size: 11 }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.96)',
+                            titleColor: '#f8fafc',
+                            bodyColor: '#cbd5e1',
+                            borderColor: 'rgba(129, 140, 248, 0.45)',
+                            borderWidth: 1,
+                            padding: 10,
+                            callbacks: {
+                                afterBody: function(tooltipItems) {
+                                    if (!tooltipItems || tooltipItems.length === 0) return [];
+                                    const idx = tooltipItems[0].dataIndex;
+                                    const detail = dayDetails[idx];
+                                    if (!detail) return [];
+
+                                    const lines = [''];
+                                    const combined = [...detail.jp, ...detail.world].slice(0, 6);
+                                    if (combined.length === 0) {
+                                        lines.push('・顕著なハードアスペクトなし');
+                                    } else {
+                                        lines.push('【スコア上昇の星回り内訳】');
+                                        combined.forEach(item => {
+                                            lines.push(`  ${item.label} (+${item.pts}pt)`);
+                                        });
+                                    }
+                                    return lines;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(148, 163, 184, 0.08)' },
+                            ticks: { color: '#94a3b8', maxTicksLimit: 8, font: { size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(148, 163, 184, 0.08)' },
+                            ticks: { color: '#94a3b8', font: { size: 11 } }
+                        }
+                    }
+                },
+                plugins: [eventPinPlugin]
+            });
+        }
+
+        function renderPresetButtons() {
+            const container = document.getElementById('preset-buttons-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            HISTORICAL_EVENTS.filter(ev => ev.preset).forEach(ev => {
+                const btn = document.createElement('button');
+                btn.className = 'text-xs bg-slate-800/90 hover:bg-amber-900/40 text-slate-200 hover:text-amber-200 border border-slate-700 hover:border-amber-500/60 px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5';
+                btn.innerHTML = `<span class="text-amber-400">📌</span><span>${ev.shortTitle}</span><span class="text-[10px] text-slate-400 font-mono">(${ev.date.slice(0, 4)})</span>`;
+                btn.onclick = () => {
+                    const [y, m, d] = ev.date.split('-').map(Number);
+                    baseDate = new Date(y, m - 1, d, 12, 0, 0);
+                    document.getElementById('base-date-input').value = ev.date;
+                    updateAllViews();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function selectNatal(key) {
+            currentNatalKey = key;
+            document.querySelectorAll('.natal-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('bg-slate-800/40');
+            });
+            const activeBtn = document.getElementById(`btn-${key}`);
+            activeBtn.classList.add('tab-active');
+            activeBtn.classList.remove('bg-slate-800/40');
+
+            updateProgressedPanel();
+            renderBiorhythmAndAlerts();
+        }
+
+        function formatInputDate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function updateAllViews() {
+            const badge = document.getElementById('chart-date-badge');
+            if (badge) {
+                badge.textContent = `基準: ${baseDate.getFullYear()}年${baseDate.getMonth() + 1}月${baseDate.getDate()}日`;
+            }
+            updateCurrentPlanets();
+            updateProgressedPanel();
+            updateWorldContext();
+            renderBiorhythmAndAlerts();
+        }
+
+        function shiftDate(days) {
+            baseDate = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
+            document.getElementById('base-date-input').value = formatInputDate(baseDate);
+            updateAllViews();
+        }
+
+        function resetToToday() {
+            baseDate = new Date();
+            document.getElementById('base-date-input').value = formatInputDate(baseDate);
+            updateAllViews();
+        }
+
+        function handleDateChange(value) {
+            if (!value) return;
+            const parts = value.split('-');
+            if (parts.length === 3 && parts[0].length === 4) {
+                const year = parseInt(parts[0], 10);
+                const month = parseInt(parts[1], 10) - 1;
+                const day = parseInt(parts[2], 10);
+                const parsed = new Date(year, month, day, 12, 0, 0);
+                if (!isNaN(parsed.getTime())) {
+                    baseDate = parsed;
+                    updateAllViews();
+                }
+            }
+        }
+
+        // --- 初期化 ---
+        window.addEventListener('DOMContentLoaded', () => {
+            const dateInput = document.getElementById('base-date-input');
+            dateInput.value = formatInputDate(baseDate);
+            
+            dateInput.addEventListener('input', (e) => handleDateChange(e.target.value));
+            dateInput.addEventListener('change', (e) => handleDateChange(e.target.value));
+
+            renderPresetButtons();
+            updateAllViews();
+        });
+    </script>
+</body>
+</html>
